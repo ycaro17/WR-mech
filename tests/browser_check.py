@@ -140,7 +140,7 @@ def main():
         check("ajustes: modo de ataque persiste após recarregar", mode_before == mode_after == "Guiado (B)", f"{mode_before} / {mode_after}")
         check("ajustes: dificuldade persiste após recarregar", diff_before == diff_after == "Difícil", f"{diff_before} / {diff_after}")
         check("ajustes: contador de aberturas persiste", boots_after == boots_before + 1, f"{boots_before} -> {boots_after}")
-        check("armazenamento: indica que salva no aparelho", "salvo" in page.inner_text("#d-storage"))
+        check("armazenamento: indica que os dados persistem", "persiste" in page.inner_text("#d-storage"))
 
         page.click("#btn-reset")
         check(
@@ -197,8 +197,8 @@ def main():
         for sel in ["#btn-mode", "#btn-diff", "#btn-reset", "#diag-toggle", "#btn-fullscreen"]:
             if page.is_visible(sel):
                 boxes[sel] = page.locator(sel).bounding_box()
-        small = {k: v["height"] for k, v in boxes.items() if v["height"] < 40}
-        check("celular: botões com altura de toque >= 40 px", not small, str(small) or str({k: round(v['height']) for k, v in boxes.items()}))
+        small = {k: v["height"] for k, v in boxes.items() if v["height"] < (36 if k == "#diag-toggle" else 40)}
+        check("celular: botões com altura de toque >= 40 px (36 px no botão de ocultar)", not small, str(small) or str({k: round(v['height']) for k, v in boxes.items()}))
 
         # Toque real nos botões
         page.tap("#btn-mode")
@@ -208,7 +208,9 @@ def main():
 
         # Painel não cobre o centro da arena
         panel = page.locator("#diag").bounding_box()
-        check("celular: painel de diagnóstico não passa de metade da largura", panel["x"] + panel["width"] <= 932 * 0.5, f"fim em x={panel['x'] + panel['width']:.0f}")
+        check("celular: painel de diagnóstico não passa de 40% da largura", panel["x"] + panel["width"] <= 932 * 0.4, f"fim em x={panel['x'] + panel['width']:.0f}")
+        check("celular: painel aberto cabe na tela e usa no máximo 62% da altura", panel["y"] + panel["height"] <= 430 * 0.62, f"altura={panel['height']:.0f} de 430")
+        page.screenshot(path=str(SHOTS / "celular-paisagem-painel-aberto-932x430.png"))
 
         # Retrato: aviso + pausa
         page.set_viewport_size({"width": 430, "height": 932})
@@ -230,7 +232,7 @@ def main():
         # ------------------------------------------------------------
         # 3. Celular pequeno (Android compacto) e tablet
         # ------------------------------------------------------------
-        for label, vp, dsf in [("android-740x360", {"width": 740, "height": 360}, 2.75), ("tablet-1024x768", {"width": 1024, "height": 768}, 2)]:
+        for label, vp, dsf in [("celular-real-800x360", {"width": 800, "height": 360}, 3), ("android-740x360", {"width": 740, "height": 360}, 2.75), ("tablet-1024x768", {"width": 1024, "height": 768}, 2)]:
             ctx = browser.new_context(viewport=vp, device_scale_factor=dsf, is_mobile=True, has_touch=True)
             page = ctx.new_page()
             errors = []
@@ -241,6 +243,10 @@ def main():
             m = page.evaluate("() => { const r = wrmt.renderer; const a = r.worldToScreen(0,0), b = r.worldToScreen(1280,720); return {a, b}; }")
             ok = m["a"]["x"] >= 0 and m["a"]["y"] >= 0 and m["b"]["x"] <= vp["width"] and m["b"]["y"] <= vp["height"]
             check(f"{label}: arena inteira visível, sem erros", ok and not errors, "; ".join(errors)[:150])
+            if vp["height"] <= 400:
+                page.tap("#diag-toggle")
+                pb = page.locator("#diag").bounding_box()
+                check(f"{label}: painel aberto cabe inteiro e usa até 62% da altura", pb["y"] + pb["height"] <= vp["height"] * 0.62, f"altura={pb['height']:.0f} de {vp['height']}")
             page.screenshot(path=str(SHOTS / f"{label}.png"))
             ctx.close()
 

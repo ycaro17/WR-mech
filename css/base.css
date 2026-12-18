@@ -121,7 +121,7 @@ body {
   position: absolute;
   top: calc(var(--safe-top) + 8px);
   left: calc(var(--safe-left) + 8px);
-  width: min(330px, 46vw);
+  width: min(300px, 42vw);
   padding: 8px;
   border: 1px solid var(--panel-edge);
   border-radius: 12px;
@@ -133,6 +133,10 @@ body {
 #diag[hidden],
 #diag-body[hidden] {
   display: none;
+}
+
+#diag.collapsed {
+  width: auto;
 }
 
 #diag-toggle {
@@ -165,10 +169,46 @@ body {
   gap: 6px;
 }
 
+.diag-actions {
+  flex-wrap: nowrap;
+}
+
 .diag-actions .btn {
-  flex: 1 1 140px;
-  padding: 0 10px;
-  font-size: 13px;
+  flex: 1 1 0;
+  min-height: 40px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+/* Telas baixas (celular em paisagem): painel bem compacto. */
+@media (max-height: 520px) {
+  #diag {
+    width: min(250px, 36vw);
+    padding: 5px;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  #diag.collapsed {
+    width: auto;
+  }
+
+  #diag-toggle {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  #diag dl {
+    gap: 1px 8px;
+    margin: 4px 2px;
+  }
+
+  .btn-corner {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
 }
 
 /* ---------- Avisos de tela cheia ---------- */

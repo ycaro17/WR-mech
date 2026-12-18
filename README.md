@@ -40,7 +40,7 @@ Todos os caminhos do projeto são relativos, então funciona em subpasta. O arqu
 
 ```bash
 npm test                      # 38 testes de unidade (Node 18+), sem navegador
-python3 tests/browser_check.py   # 40 verificações em Chromium real (opcional)
+python3 tests/browser_check.py   # 44 verificações em Chromium real (opcional)
 ```
 
 A verificação em navegador exige `pip install playwright` e `playwright install chromium`. Ela simula desktop, celular em paisagem e retrato, tablet, armazenamento bloqueado, aba oculta e CPU lenta, e salva capturas em `tests/screenshots/`.
@@ -73,7 +73,7 @@ assets/                    ícones
 
 ## Painel de diagnóstico
 
-A cena de teste mostra quadros por segundo, ticks de lógica por segundo, tamanho da tela, estado do armazenamento e os ajustes atuais, com botões para trocar modo de ataque e dificuldade. Em telas baixas o painel começa recolhido. Ele será substituído pelo menu e pela tela de ajustes.
+A cena de teste mostra quadros por segundo, ticks de lógica por segundo, tamanho da tela, estado do armazenamento e os ajustes atuais, com botões para trocar modo de ataque (Modo), dificuldade e restaurar padrões (Padrões). Em telas baixas (celular em paisagem) o painel é compacto e começa recolhido. Ele será substituído pelo menu e pela tela de ajustes.
 
 ## Próximas etapas
 

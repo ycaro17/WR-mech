@@ -25,19 +25,17 @@
       <button id="diag-toggle" class="btn btn-ghost" type="button" aria-expanded="true" aria-controls="diag-body">Ocultar diagnóstico</button>
       <div id="diag-body">
         <dl>
-          <dt>Quadros por segundo</dt><dd id="d-fps">0</dd>
-          <dt>Ticks de lógica por segundo</dt><dd id="d-tps">0</dd>
+          <dt>Desempenho</dt><dd id="d-perf">-</dd>
           <dt>Tela</dt><dd id="d-screen">-</dd>
-          <dt>Armazenamento</dt><dd id="d-storage">-</dd>
-          <dt>Aberturas do jogo</dt><dd id="d-boots">0</dd>
+          <dt>Salvamento</dt><dd><span id="d-storage">-</span>, abertura <span id="d-boots">0</span></dd>
           <dt>Modo de ataque</dt><dd id="d-mode">-</dd>
           <dt>Dificuldade</dt><dd id="d-diff">-</dd>
-          <dt>Ataque base</dt><dd id="d-timing">-</dd>
+          <dt>Ataque (ms)</dt><dd id="d-timing">-</dd>
         </dl>
         <div class="diag-actions">
-          <button id="btn-mode" class="btn" type="button">Trocar modo de ataque</button>
-          <button id="btn-diff" class="btn" type="button">Trocar dificuldade</button>
-          <button id="btn-reset" class="btn btn-ghost" type="button">Restaurar padrões</button>
+          <button id="btn-mode" class="btn" type="button">Modo</button>
+          <button id="btn-diff" class="btn" type="button">Dificuldade</button>
+          <button id="btn-reset" class="btn btn-ghost" type="button">Padrões</button>
         </div>
       </div>
     </section>

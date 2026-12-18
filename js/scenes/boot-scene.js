@@ -51,8 +51,7 @@ class BootScene {
       panel: q('diag'),
       toggle: q('diag-toggle'),
       body: q('diag-body'),
-      fps: q('d-fps'),
-      tps: q('d-tps'),
+      perf: q('d-perf'),
       screen: q('d-screen'),
       storage: q('d-storage'),
       boots: q('d-boots'),
@@ -98,6 +97,7 @@ class BootScene {
     const el = this._el;
     if (!el.body || !el.toggle) return;
     el.body.hidden = !expanded;
+    if (el.panel) el.panel.classList.toggle('collapsed', !expanded);
     el.toggle.setAttribute('aria-expanded', String(expanded));
     el.toggle.textContent = expanded ? 'Ocultar diagnóstico' : 'Mostrar diagnóstico';
   }
@@ -199,19 +199,15 @@ class BootScene {
     const mode = ATTACK_MODES[app.settings.attackMode];
     const diff = DIFFICULTY_PRESETS[app.settings.difficulty];
 
-    this._set('fps', `${app.game.stats.fps}`);
-    this._set('tps', `${app.game.stats.tps}`);
-    this._set(
-      'screen',
-      `${r.cssWidth}×${r.cssHeight} px, densidade ${r.deviceDpr} (usada ${r.dpr})`,
-    );
-    this._set('storage', app.store.persistent ? 'salvo neste aparelho' : 'só em memória (não persiste)');
+    this._set('perf', `${app.game.stats.fps} fps, ${app.game.stats.tps} ticks/s`);
+    this._set('screen', `${r.cssWidth}×${r.cssHeight} @${r.deviceDpr}x (usa ${r.dpr}x)`);
+    this._set('storage', app.store.persistent ? 'persiste' : 'só memória');
     this._set('boots', `${this.boots}`);
     this._set('mode', mode.label);
     this._set('diff', diff.label);
     this._set(
       'timing',
-      `${Math.round(timing.windupMs)} ms de wind-up, ${Math.round(timing.backswingMs)} ms de backswing (${params.character.name})`,
+      `${Math.round(timing.windupMs)} / ${Math.round(timing.backswingMs)}, ${params.character.name}`,
     );
   }
 
