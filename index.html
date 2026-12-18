@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Wild Rift Mechanics Trainer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Treino de mecânica para jogadores de Wild Rift: kite, esquiva e precisão de habilidades, direto no navegador do celular.">
+  <meta name="theme-color" content="#060818">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="WR Trainer">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="stylesheet" href="css/base.css">
+</head>
+<body>
+  <canvas id="game" aria-label="Arena de treinamento"></canvas>
+
+  <div id="hud">
+    <button id="btn-fullscreen" class="btn btn-corner" type="button">Tela cheia</button>
+
+    <section id="diag" aria-label="Diagnóstico da base" hidden>
+      <button id="diag-toggle" class="btn btn-ghost" type="button" aria-expanded="true" aria-controls="diag-body">Ocultar diagnóstico</button>
+      <div id="diag-body">
+        <dl>
+          <dt>Quadros por segundo</dt><dd id="d-fps">0</dd>
+          <dt>Ticks de lógica por segundo</dt><dd id="d-tps">0</dd>
+          <dt>Tela</dt><dd id="d-screen">-</dd>
+          <dt>Armazenamento</dt><dd id="d-storage">-</dd>
+          <dt>Aberturas do jogo</dt><dd id="d-boots">0</dd>
+          <dt>Modo de ataque</dt><dd id="d-mode">-</dd>
+          <dt>Dificuldade</dt><dd id="d-diff">-</dd>
+          <dt>Ataque base</dt><dd id="d-timing">-</dd>
+        </dl>
+        <div class="diag-actions">
+          <button id="btn-mode" class="btn" type="button">Trocar modo de ataque</button>
+          <button id="btn-diff" class="btn" type="button">Trocar dificuldade</button>
+          <button id="btn-reset" class="btn btn-ghost" type="button">Restaurar padrões</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="rotate-overlay" role="alert">
+    <div class="rotate-phone" aria-hidden="true"></div>
+    <p class="rotate-title">Gire o celular</p>
+    <p class="rotate-text">O treino funciona no modo paisagem.</p>
+  </div>
+
+  <div id="fatal" role="alert" hidden>
+    <p class="rotate-title">Não foi possível iniciar o jogo</p>
+    <p class="rotate-text" data-fatal-detail></p>
+    <p class="rotate-text">Atualize a página. Se o erro continuar, abra o jogo em outro navegador.</p>
+  </div>
+
+  <noscript>
+    <div class="static-message">Este jogo precisa de JavaScript ativado para funcionar.</div>
+  </noscript>
+
+  <script type="module" src="js/main.js"></script>
+  <script nomodule>
+    document.body.insertAdjacentHTML('beforeend',
+      '<div class="static-message">Seu navegador é antigo demais para este jogo. Atualize o navegador e tente novamente.</div>');
+  </script>
+</body>
+</html>
