@@ -130,17 +130,17 @@ def main():
         page.click("#btn-diff")
         mode_before = page.inner_text("#d-mode")
         diff_before = page.inner_text("#d-diff")
-        boots_before = int(page.inner_text("#d-boots"))
+        boots_before = int(page.text_content("#d-boots"))
         page.reload()
         page.wait_for_function("window.wrmt && window.wrmt.game.stats.ticks > 5")
         page.wait_for_timeout(400)
         mode_after = page.inner_text("#d-mode")
         diff_after = page.inner_text("#d-diff")
-        boots_after = int(page.inner_text("#d-boots"))
+        boots_after = int(page.text_content("#d-boots"))
         check("ajustes: modo de ataque persiste após recarregar", mode_before == mode_after == "Guiado (B)", f"{mode_before} / {mode_after}")
         check("ajustes: dificuldade persiste após recarregar", diff_before == diff_after == "Difícil", f"{diff_before} / {diff_after}")
         check("ajustes: contador de aberturas persiste", boots_after == boots_before + 1, f"{boots_before} -> {boots_after}")
-        check("armazenamento: indica que os dados persistem", "persiste" in page.inner_text("#d-storage"))
+        check("armazenamento: indica que os dados persistem", "persiste" in page.text_content("#d-storage"))
 
         page.click("#btn-reset")
         check(
@@ -268,7 +268,7 @@ def main():
         page.wait_for_function("window.wrmt && window.wrmt.game.stats.ticks > 10")
         page.wait_for_timeout(600)
         check("sem localStorage: abre sem erros", not errors, "; ".join(errors)[:200])
-        check("sem localStorage: avisa que só usa memória", "memória" in page.inner_text("#d-storage"), page.inner_text("#d-storage"))
+        check("sem localStorage: avisa que só usa memória", "memória" in page.text_content("#d-storage"), page.text_content("#d-storage"))
         page.click("#btn-mode")
         check("sem localStorage: ajustes ainda funcionam na sessão", page.inner_text("#d-mode") == "Guiado (B)")
         ctx.close()
@@ -289,7 +289,7 @@ def main():
         page.goto(base)
         page.wait_for_function("window.wrmt && window.wrmt.game.stats.ticks > 10")
         page.wait_for_timeout(400)
-        check("dados corrompidos: abre normal com padrões", not errors and page.inner_text("#d-mode") == "Tradicional (A)" and page.inner_text("#d-boots") == "1", "; ".join(errors)[:200])
+        check("dados corrompidos: abre normal com padrões", not errors and page.inner_text("#d-mode") == "Tradicional (A)" and page.text_content("#d-boots") == "1", "; ".join(errors)[:200])
         ctx.close()
 
         # ------------------------------------------------------------

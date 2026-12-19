@@ -31,7 +31,7 @@ export function createBootScene(app) {
   return new BootScene(app);
 }
 
-class BootScene {
+export class BootScene {
   constructor(app) {
     this.app = app;
     this.angle = 0;
@@ -58,6 +58,14 @@ class BootScene {
       mode: q('d-mode'),
       diff: q('d-diff'),
       timing: q('d-timing'),
+      page: q('diag-page'),
+      move: q('d-move'),
+      latency: q('d-latency'),
+      events: q('d-events'),
+      layout: q('d-layout'),
+      btnHand: q('btn-hand'),
+      btnSize: q('btn-size'),
+      btnOpacity: q('btn-opacity'),
       btnMode: q('btn-mode'),
       btnDiff: q('btn-diff'),
       btnReset: q('btn-reset'),
@@ -74,6 +82,9 @@ class BootScene {
     if (el.toggle) {
       el.toggle.addEventListener('click', () => this._setExpanded(el.body.hidden), opts);
     }
+    this._page = 1;
+    if (el.page) el.page.addEventListener('click', () => this._setPage(this._page === 1 ? 2 : 1), opts);
+    this._setPage(1);
     if (el.btnMode) el.btnMode.addEventListener('click', () => this._cycleMode(), opts);
     if (el.btnDiff) el.btnDiff.addEventListener('click', () => this._cycleDifficulty(), opts);
     if (el.btnReset) {
@@ -91,6 +102,14 @@ class BootScene {
     // não cobrir a arena. O jogador abre quando quiser.
     this._setExpanded(window.innerHeight >= COMPACT_HEIGHT);
     this._refreshDiag(true);
+  }
+
+  _setPage(n) {
+    this._page = n;
+    for (const section of document.querySelectorAll('[data-diag-page]')) {
+      section.hidden = section.dataset.diagPage !== String(n);
+    }
+    if (this._el.page) this._el.page.textContent = `${n}/2`;
   }
 
   _setExpanded(expanded) {
@@ -209,7 +228,11 @@ class BootScene {
       'timing',
       `${Math.round(timing.windupMs)} / ${Math.round(timing.backswingMs)}, ${params.character.name}`,
     );
+    this._refreshExtra();
   }
+
+  /** Gancho para cenas derivadas acrescentarem linhas ao diagnóstico. */
+  _refreshExtra() {}
 
   /** Só mexe no DOM quando o texto realmente mudou. */
   _set(key, text) {

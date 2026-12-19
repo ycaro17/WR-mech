@@ -71,6 +71,7 @@ body {
 #hud {
   position: absolute;
   inset: 0;
+  z-index: 10; /* acima dos controles de toque */
   pointer-events: none; /* só os botões recebem toque */
   padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 8px) calc(var(--safe-bottom) + 8px)
     calc(var(--safe-left) + 8px);
@@ -139,10 +140,27 @@ body {
   width: auto;
 }
 
+.diag-head {
+  display: flex;
+  gap: 6px;
+}
+
 #diag-toggle {
-  width: 100%;
+  flex: 1 1 auto;
   min-height: 40px;
   font-size: 13px;
+}
+
+#diag-page {
+  flex: 0 0 auto;
+  min-width: 48px;
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+[data-diag-page][hidden] {
+  display: none;
 }
 
 #diag dl {
@@ -197,6 +215,10 @@ body {
     min-height: 36px;
     padding: 0 12px;
     font-size: 12px;
+  }
+
+  #diag-page {
+    min-height: 36px;
   }
 
   #diag dl {

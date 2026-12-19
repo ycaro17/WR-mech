@@ -2,7 +2,7 @@
 
 Jogo de treino de mecânica inspirado em League of Legends: Wild Rift. Roda direto no navegador do celular, sem instalação. Treina kite (orb walking), esquiva e precisão de habilidades.
 
-**Estado atual: Etapa 1 (base) concluída.** A base é o loop de jogo, a arena responsiva, o armazenamento de ajustes e a estrutura de cenas. Joystick, combate e modos de treino entram nas próximas etapas.
+**Estado atual: Etapa 2 (controles) concluída.** Há loop de jogo, arena responsiva, ajustes salvos e os controles completos (joystick analógico, ataque, habilidades com mira por arrasto, cancelar, teclado e mouse). Ainda não há combate nem modos de treino: o ataque e as habilidades só mostram feedback na cena de teste.
 
 ## Rodar localmente
 
@@ -34,50 +34,93 @@ Todos os caminhos do projeto são relativos, então funciona em subpasta. O arqu
 ### Instalar como app (opcional)
 
 - **Android (Chrome):** menu ⋮ → *Instalar app* ou *Adicionar à tela inicial*. Abre em tela cheia e paisagem.
-- **iPhone (Safari):** botão de compartilhar → *Adicionar à Tela de Início*. O Safari do iPhone não permite tela cheia por botão dentro da página, então o botão "Tela cheia" fica oculto lá. Instalar na tela inicial resolve.
+- **iPhone (Safari):** botão de compartilhar → *Adicionar à Tela de Início*. O Safari do iPhone não permite tela cheia por botão dentro da página, então o botão "Tela cheia" fica oculto lá.
+
+## Controles
+
+### Celular (aparecem em telas de toque)
+
+| Controle | Como funciona |
+|---|---|
+| **Joystick** | Flutuante: aparece onde o polegar toca, na metade esquerda da tela. A velocidade é analógica: dentro de uma zona morta pequena não move, e a intensidade cresce de forma progressiva até o deslocamento completo. A direção segue o dedo em qualquer ângulo, sem encaixar em 8 direções. Se o dedo passar do raio, a base acompanha. |
+| **Ataque** | Botão grande no canto inferior. Segurar mantém o pedido de ataque. |
+| **Q, W, E** | Tocar rápido lança na direção da frente. Pressionar e arrastar mira (a distância do arraste define o alcance); soltar lança. |
+| **Cancelar** | Aparece durante a mira. Soltar o dedo sobre ele cancela o lançamento. |
+
+Vários dedos funcionam ao mesmo tempo (mover, atacar e mirar juntos). Um dedo continua no controle onde começou, mesmo ao deslizar por cima de outro.
+
+### Teclado e mouse (computador)
+
+| Ação | Tecla |
+|---|---|
+| Mover | Setas (W é habilidade, por isso o movimento não usa WASD) |
+| Atacar | Espaço ou botão esquerdo do mouse (segurar mantém) |
+| Habilidades | Q, W, E (segurar mostra a mira apontando para o mouse; soltar lança) |
+| Cancelar mira | Esc, ou botão direito com habilidade em mira |
+| Ir até o mouse | Segurar o botão direito (sem habilidade em mira) |
+
+As teclas ficam em `KEYMAP`, em `js/config/balance.js`.
+
+Para ver os controles de toque no computador, abra com `?touch=1` na URL (por exemplo `http://localhost:8080/?touch=1`). `?touch=0` força ocultar.
+
+### Cena de teste e painel de diagnóstico
+
+A cena inicial tem um marcador que responde a tudo, com prévia de mira e efeitos. O painel (canto superior esquerdo) tem duas páginas, alternadas pelo botão `1/2`:
+
+- **Página 1:** quadros por segundo, movimento (intensidade e eixos), latência de entrada, contagem de eventos, modo de ataque e dificuldade.
+- **Página 2:** tamanho da tela, salvamento, tempos de ataque e o layout dos controles. Os botões **Mão**, **Tamanho** e **Opacidade** trocam destro/canhoto, 80% a 140% e transparência, para validar a personalização.
+
+Latência: o painel mostra o total (a partir do horário que o navegador atribui ao toque) e, entre parênteses, a **interna** (da chegada do evento ao jogo até o passo de lógica que o usa).
 
 ## Testes
 
 ```bash
-npm test                      # 38 testes de unidade (Node 18+), sem navegador
-python3 tests/browser_check.py   # 44 verificações em Chromium real (opcional)
+npm test                # 87 testes de unidade (Node 18+), sem navegador
+npm run test:browser    # 44 + 65 verificações em Chromium real (opcional)
 ```
 
-A verificação em navegador exige `pip install playwright` e `playwright install chromium`. Ela simula desktop, celular em paisagem e retrato, tablet, armazenamento bloqueado, aba oculta e CPU lenta, e salva capturas em `tests/screenshots/`.
+A verificação em navegador exige `pip install playwright` e `playwright install chromium`. Ela simula desktop, celular em paisagem e retrato, tablet, multi-toque, armazenamento bloqueado, aba oculta e CPU lenta, e salva capturas em `tests/screenshots/`.
 
 ## Estrutura
 
 ```
-index.html                 página, canvas, HUD e avisos
-manifest.webmanifest       instalação como app
-css/base.css               tema escuro (azul, dourado, roxo), bloqueios de toque
-js/main.js                 ponto de entrada: monta o app e liga eventos do navegador
-js/core/game.js            loop com lógica fixa de 60 Hz e pausa por motivos
-js/core/scene-manager.js   troca de cenas (enter, exit, update, render)
-js/core/storage.js         LocalStorage seguro, com versão e fallback em memória
-js/config/balance.js       arena, personagens, dificuldades, ajustes e validação
-js/render/renderer.js      canvas responsivo, DPR, câmera e arena em cache
-js/scenes/boot-scene.js    cena de teste e painel de diagnóstico (temporário)
-tests/                     testes de unidade e verificação em navegador
-assets/                    ícones
+index.html                     página, canvas, controles, HUD e avisos
+manifest.webmanifest           instalação como app
+css/base.css                   tema escuro (azul, dourado, roxo), bloqueios de toque
+css/controls.css               aparência e feedback dos controles de toque
+js/main.js                     ponto de entrada: monta o app e liga eventos do navegador
+js/core/game.js                loop com lógica fixa de 60 Hz e pausa por motivos
+js/core/scene-manager.js       troca de cenas (enter, exit, update, render)
+js/core/storage.js             LocalStorage seguro, com versão e fallback em memória
+js/core/input.js               entrada unificada: analógico, botões, mira, fila de eventos, teclado e mouse
+js/config/balance.js           arena, personagens, dificuldades, ajustes, teclas e constantes dos controles
+js/render/renderer.js          canvas responsivo, DPR, câmera e arena em cache
+js/ui/controls.js              controles de toque em HTML (Pointer Events, multi-toque)
+js/ui/controls-layout.js       layout dos controles como função pura (destro/canhoto, escala, opacidade)
+js/scenes/boot-scene.js        cena e painel de diagnóstico da Etapa 1
+js/scenes/input-test-scene.js  cena de teste dos controles (inicial)
+tests/                         testes de unidade e verificações em navegador
+assets/                        ícones
 ```
 
-## Como a base funciona
+## Como a entrada funciona
 
-- **Loop:** a lógica roda em passos fixos de 60 por segundo, independente da taxa da tela (60, 90, 120, 144 Hz). A tela é desenhada a cada quadro com interpolação. Se um quadro demora demais, o atraso é descartado em vez de acumulado.
-- **Pausa:** o jogo pausa sozinho com a aba oculta ou o celular em retrato, e retoma sem "salto" de tempo.
-- **Densidade de pixels:** limitada a 2x para poupar bateria e GPU em telas 3x.
-- **Ajustes:** definidos em `SETTINGS_SCHEMA` (`balance.js`) com limites e valores padrão. Qualquer dado salvo corrompido ou fora dos limites é corrigido ao carregar.
-- **Cadência de ataque por personagem:** cada personagem em `CHARACTERS` tem seu próprio `windupMs`, `backswingMs` e `attackSpeed`. O jogador pode sobrescrever wind-up e backswing em `windupOverrideMs` e `backswingOverrideMs`. `resolveAttackTiming()` calcula os tempos finais.
-- **Modo de wind-up:** `attackMode` aceita `traditional` (A, padrão: mover durante o wind-up cancela o ataque) e `guided` (B: o movimento fica em buffer até o ataque sair). A lógica do ataque em si chega na Etapa 3. Nesta etapa existe só a configuração.
+- **Fila de eventos:** os controles escrevem no `Input` no momento do toque, com o horário do evento. A lógica lê tudo uma vez por passo fixo com `input.poll()`. Um toque mais curto que um quadro nunca se perde.
+- **Separação:** `input.js` não conhece a tela nem o lado dos controles. Espelhar para canhotos muda só o layout, e o jogo recebe exatamente o mesmo vetor de movimento e os mesmos eventos.
+- **Nada travado:** pausa, troca de aba, girar o celular, perda de foco e `pointercancel` soltam todas as entradas. Habilidades em mira são canceladas, nunca lançadas.
 
-## Painel de diagnóstico
+## Personalização dos controles (preparada)
 
-A cena de teste mostra quadros por segundo, ticks de lógica por segundo, tamanho da tela, estado do armazenamento e os ajustes atuais, com botões para trocar modo de ataque (Modo), dificuldade e restaurar padrões (Padrões). Em telas baixas (celular em paisagem) o painel é compacto e começa recolhido. Ele será substituído pelo menu e pela tela de ajustes.
+Os ajustes já existem, são salvos e validados; a tela para editá-los virá em etapa futura:
+
+- `handedness`: `right` (padrão) ou `left`. Espelha botões, joystick e zona de toque.
+- `controlsScale` (70% a 140%) e `controlsOpacity` (30% a 100%).
+- `controlOverrides`: ajuste por controle (`joystick`, `attack`, `skill1`, `skill2`, `skill3`, `cancel`) com `dx`, `dy` (posição), `scale` e `opacity`. `dx` é "para dentro da tela", então vale igual para destros e canhotos.
+- `touchControls`: `auto`, `always` ou `never`.
+- `joystickSensitivity` e `aimSensitivity`.
 
 ## Próximas etapas
 
-2. Controles (joystick flutuante, botões, multi-touch, teclado e mouse)
 3. Personagem e combate base (máquina de estados do ataque, seleção de alvo)
 4. Modo Kite com métricas
 5. Sistema de habilidades

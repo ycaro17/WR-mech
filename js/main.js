@@ -12,6 +12,9 @@ import { SceneManager } from './core/scene-manager.js';
 import { Store, loadSettings, saveSettings } from './core/storage.js';
 import { defaultSettings, resolveGameplayParams } from './config/balance.js';
 import { createBootScene } from './scenes/boot-scene.js';
+import { createInputTestScene } from './scenes/input-test-scene.js';
+import { Input } from './core/input.js';
+import { TouchControls } from './ui/controls.js';
 
 function showFatal(err) {
   console.error(err);
@@ -75,20 +78,34 @@ function boot() {
   let settings = loadSettings(store);
 
   const renderer = new Renderer(canvas);
+  const input = new Input();
 
   const app = {
     store,
     renderer,
+    input,
+    settingsVersion: 0,
+    controls: null,
     get settings() {
       return settings;
     },
     updateSettings(patch) {
       settings = saveSettings(store, { ...settings, ...patch });
+      app.settingsChanged();
       return settings;
     },
     resetSettings() {
       settings = saveSettings(store, defaultSettings());
+      app.settingsChanged();
       return settings;
+    },
+    /** Avisa quem depende dos ajustes (parâmetros de jogo, layout dos controles). */
+    settingsChanged() {
+      app.settingsVersion += 1;
+      if (app.controls) {
+        updateControlsVisibility();
+        app.controls.applyLayout();
+      }
     },
     /** Parâmetros de jogo já combinados (personagem + ajustes + dificuldade). */
     params() {
@@ -98,7 +115,31 @@ function boot() {
 
   const scenes = new SceneManager(app);
   scenes.register('boot', createBootScene);
+  scenes.register('input-test', createInputTestScene);
   app.scenes = scenes;
+
+  // Controles de toque. Aparecem em telas de toque (ponteiro "grosso") ou
+  // quando forçados: ?touch=1 na URL ou o ajuste `touchControls`.
+  const controls = new TouchControls({
+    container: document.getElementById('controls'),
+    input,
+    getSettings: () => settings,
+  });
+  controls.mount();
+  app.controls = controls;
+  const coarse = window.matchMedia('(pointer: coarse)');
+  const forced = new URLSearchParams(window.location.search).get('touch');
+  function updateControlsVisibility() {
+    let mode = settings.touchControls;
+    if (forced === '1') mode = 'always';
+    else if (forced === '0') mode = 'never';
+    controls.setVisible(mode === 'always' || (mode === 'auto' && coarse.matches));
+  }
+  if (coarse.addEventListener) coarse.addEventListener('change', updateControlsVisibility);
+  updateControlsVisibility();
+
+  input.attachKeyboard(window);
+  input.attachMouse(canvas, window);
 
   let wasPaused = false;
   const game = new Game({
@@ -108,8 +149,12 @@ function boot() {
     onPauseChange: () => {
       if (game.paused === wasPaused) return;
       wasPaused = game.paused;
-      if (wasPaused) scenes.pause();
-      else scenes.resume();
+      if (wasPaused) {
+        // Nada de entrada "travada": solta toques, teclas e habilidades em mira.
+        controls.releaseAll();
+        input.releaseAll();
+        scenes.pause();
+      } else scenes.resume();
     },
   });
   app.game = game;
@@ -122,6 +167,7 @@ function boot() {
     requestAnimationFrame(() => {
       resizeQueued = false;
       if (renderer.resize()) scenes.resize(renderer);
+      controls.applyLayout();
       if (game.paused) game.renderOnce();
     });
   };
@@ -146,10 +192,15 @@ function boot() {
   onOrientation();
   if (document.hidden) game.pause('visibility');
 
+  window.addEventListener('blur', () => {
+    controls.releaseAll();
+    input.releaseAll();
+  });
+
   lockGestures();
   setupFullscreen();
 
-  scenes.change('boot');
+  scenes.change('input-test');
   game.renderOnce(); // primeiro quadro imediato, sem tela vazia
   game.start();
 

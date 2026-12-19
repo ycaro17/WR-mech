@@ -144,6 +144,14 @@ export const SETTINGS_SCHEMA = Object.freeze({
   joystickSensitivity: { type: 'number', min: 0.5, max: 2, step: 0.05, default: 1 },
   aimSensitivity: { type: 'number', min: 0.5, max: 2, step: 0.05, default: 1 },
 
+  // Controles de toque: lado dominante, tamanho, transparência e ajustes por controle.
+  handedness: { type: 'enum', options: ['right', 'left'], default: 'right' },
+  touchControls: { type: 'enum', options: ['auto', 'always', 'never'], default: 'auto' },
+  controlsScale: { type: 'number', min: 0.7, max: 1.4, step: 0.05, default: 1 },
+  controlsOpacity: { type: 'number', min: 0.3, max: 1, step: 0.05, default: 0.8 },
+  // { joystick|attack|skill1|skill2|skill3|cancel: { dx, dy, scale, opacity } }
+  controlOverrides: { type: 'overrides', default: {} },
+
   vibration: { type: 'boolean', default: true },
   soundEnabled: { type: 'boolean', default: true },
   soundVolume: { type: 'number', min: 0, max: 1, step: 0.05, default: 0.7 },
@@ -152,11 +160,46 @@ export const SETTINGS_SCHEMA = Object.freeze({
 /** Valores padrão de todos os ajustes. */
 export function defaultSettings() {
   const out = {};
-  for (const [key, rule] of Object.entries(SETTINGS_SCHEMA)) out[key] = rule.default;
+  for (const [key, rule] of Object.entries(SETTINGS_SCHEMA)) {
+    out[key] = rule.type === 'overrides' ? {} : rule.default;
+  }
+  return out;
+}
+
+/** Controles que aceitam ajuste individual de posição, tamanho e transparência. */
+export const OVERRIDE_IDS = Object.freeze(['joystick', 'attack', 'skill1', 'skill2', 'skill3', 'cancel']);
+
+/**
+ * Limites dos ajustes individuais:
+ *  dx: deslocamento "para dentro da tela" (espelha sozinho para canhotos)
+ *  dy: deslocamento "para cima"; ambos em unidades de layout
+ *  scale: multiplica o tamanho do controle; opacity: multiplica a transparência
+ */
+export const OVERRIDE_LIMITS = Object.freeze({
+  dx: [-40, 40],
+  dy: [-40, 40],
+  scale: [0.6, 1.6],
+  opacity: [0.2, 1],
+});
+
+export function sanitizeOverrides(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const id of OVERRIDE_IDS) {
+    const entry = raw[id];
+    if (!entry || typeof entry !== 'object') continue;
+    const clean = {};
+    for (const [field, [min, max]] of Object.entries(OVERRIDE_LIMITS)) {
+      const v = entry[field];
+      if (typeof v === 'number' && Number.isFinite(v)) clean[field] = Math.min(max, Math.max(min, v));
+    }
+    if (Object.keys(clean).length) out[id] = clean;
+  }
   return out;
 }
 
 function sanitizeValue(rule, value) {
+  if (rule.type === 'overrides') return sanitizeOverrides(value);
   if (value === null || value === undefined) {
     return rule.nullable ? null : rule.default;
   }
@@ -225,6 +268,64 @@ export function resolveGameplayParams(rawSettings) {
     aimSensitivity: settings.aimSensitivity,
   };
 }
+
+/** Botões de ação e habilidades. */
+export const SKILL_IDS = Object.freeze(['skill1', 'skill2', 'skill3']);
+export const BUTTON_IDS = Object.freeze(['attack', ...SKILL_IDS]);
+
+/** Rótulos das habilidades (também usados no teclado). */
+export const SKILL_LABELS = Object.freeze({ skill1: 'Q', skill2: 'W', skill3: 'E' });
+
+/**
+ * Teclado. O movimento usa só as setas porque W é habilidade (Q, W, E).
+ * Trocar uma tecla aqui basta: o sistema de entrada lê este mapa.
+ */
+export const KEYMAP = Object.freeze({
+  moveUp: Object.freeze(['ArrowUp']),
+  moveDown: Object.freeze(['ArrowDown']),
+  moveLeft: Object.freeze(['ArrowLeft']),
+  moveRight: Object.freeze(['ArrowRight']),
+  attack: Object.freeze(['Space']),
+  cancel: Object.freeze(['Escape']),
+  skill1: Object.freeze(['KeyQ']),
+  skill2: Object.freeze(['KeyW']),
+  skill3: Object.freeze(['KeyE']),
+});
+
+/**
+ * Controles de toque.
+ *
+ * Geometria em "unidades de layout" (u): 1 u = 1% do menor lado da tela,
+ * limitado por CONTROLS.unit para telas muito pequenas ou muito grandes.
+ * Posições de ação são medidas a partir do canto inferior do lado da mão
+ * dominante: `inward` = para dentro da tela, `up` = para cima. Por isso
+ * espelhar para canhotos é só trocar o lado, sem mexer nas medidas.
+ */
+export const CONTROLS = Object.freeze({
+  unit: Object.freeze({ min: 3.1, max: 5.2 }),
+  joystick: Object.freeze({
+    radiusUnits: 17,
+    minRadiusPx: 44,
+    maxRadiusPx: 110,
+    deadzone: 0.12, // fração do raio sem efeito (radial, não por eixo)
+    curve: 1.6, // expoente da resposta: 1 = linear, maior = mais fino perto do centro
+    follow: true, // a base acompanha o dedo quando ele passa do raio
+    zoneFraction: 0.5, // fração da largura da tela que ativa o joystick
+    restInward: 20, // posição da dica visual quando solto
+    restUp: 22,
+  }),
+  aim: Object.freeze({
+    maxDragUnits: 30,
+    minDragPx: 64,
+    maxDragPx: 170,
+    tapDragPx: 16, // arraste menor que isso vira lançamento rápido
+  }),
+  layout: Object.freeze({
+    attack: Object.freeze({ inward: 13, up: 14, size: 20, minPx: 56, maxPx: 120 }),
+    skillArc: Object.freeze({ radius: 23, size: 14, anglesDeg: Object.freeze([5, 45, 85]), minPx: 46, maxPx: 88 }),
+    cancel: Object.freeze({ inward: 33, up: 58, size: 14, minPx: 46, maxPx: 88, hitScale: 1.3 }),
+  }),
+});
 
 /** Paleta usada pelo renderizador e pelos efeitos. */
 export const PALETTE = Object.freeze({

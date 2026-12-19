@@ -14,28 +14,49 @@
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
   <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/controls.css">
 </head>
 <body>
   <canvas id="game" aria-label="Arena de treinamento"></canvas>
+
+  <div id="controls" hidden></div>
 
   <div id="hud">
     <button id="btn-fullscreen" class="btn btn-corner" type="button">Tela cheia</button>
 
     <section id="diag" aria-label="Diagnóstico da base" hidden>
-      <button id="diag-toggle" class="btn btn-ghost" type="button" aria-expanded="true" aria-controls="diag-body">Ocultar diagnóstico</button>
+      <div class="diag-head">
+        <button id="diag-toggle" class="btn btn-ghost" type="button" aria-expanded="true" aria-controls="diag-body">Ocultar diagnóstico</button>
+        <button id="diag-page" class="btn btn-ghost" type="button" aria-label="Trocar página do diagnóstico">1/2</button>
+      </div>
       <div id="diag-body">
-        <dl>
-          <dt>Desempenho</dt><dd id="d-perf">-</dd>
-          <dt>Tela</dt><dd id="d-screen">-</dd>
-          <dt>Salvamento</dt><dd><span id="d-storage">-</span>, abertura <span id="d-boots">0</span></dd>
-          <dt>Modo de ataque</dt><dd id="d-mode">-</dd>
-          <dt>Dificuldade</dt><dd id="d-diff">-</dd>
-          <dt>Ataque (ms)</dt><dd id="d-timing">-</dd>
-        </dl>
-        <div class="diag-actions">
-          <button id="btn-mode" class="btn" type="button">Modo</button>
-          <button id="btn-diff" class="btn" type="button">Dificuldade</button>
-          <button id="btn-reset" class="btn btn-ghost" type="button">Padrões</button>
+        <div data-diag-page="1">
+          <dl>
+            <dt>Desempenho</dt><dd id="d-perf">-</dd>
+            <dt>Movimento</dt><dd id="d-move">-</dd>
+            <dt>Latência</dt><dd id="d-latency">-</dd>
+            <dt>Eventos</dt><dd id="d-events">-</dd>
+            <dt>Modo de ataque</dt><dd id="d-mode">-</dd>
+            <dt>Dificuldade</dt><dd id="d-diff">-</dd>
+          </dl>
+          <div class="diag-actions">
+            <button id="btn-mode" class="btn" type="button">Modo</button>
+            <button id="btn-diff" class="btn" type="button">Dificuldade</button>
+            <button id="btn-reset" class="btn btn-ghost" type="button">Padrões</button>
+          </div>
+        </div>
+        <div data-diag-page="2" hidden>
+          <dl>
+            <dt>Tela</dt><dd id="d-screen">-</dd>
+            <dt>Salvamento</dt><dd><span id="d-storage">-</span>, abertura <span id="d-boots">0</span></dd>
+            <dt>Ataque (ms)</dt><dd id="d-timing">-</dd>
+            <dt>Controles</dt><dd id="d-layout">-</dd>
+          </dl>
+          <div class="diag-actions">
+            <button id="btn-hand" class="btn" type="button">Mão</button>
+            <button id="btn-size" class="btn" type="button">Tamanho</button>
+            <button id="btn-opacity" class="btn" type="button">Opacidade</button>
+          </div>
         </div>
       </div>
     </section>
