@@ -11,7 +11,7 @@
  * (destro/canhoto) vêm de `resolveControlsLayout`; nada aqui sabe qual lado é.
  */
 
-import { CONTROLS, SKILL_IDS, SKILL_LABELS } from '../config/balance.js';
+import { CONTROLS, COMBAT, SKILL_IDS, SKILL_LABELS } from '../config/balance.js';
 import { aimVector, analogStick } from '../core/input.js';
 import { resolveControlsLayout } from './controls-layout.js';
 
@@ -20,7 +20,11 @@ const ICON_ATTACK =
 const ICON_CANCEL =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
+const ICON_TARGET =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>';
+
 const ARIA = {
+  target: 'Alternar alvo (toque longo desmarca)',
   attack: 'Ataque básico',
   skill1: 'Habilidade Q',
   skill2: 'Habilidade W',
@@ -96,6 +100,9 @@ export class TouchControls {
       face.textContent = SKILL_LABELS[id];
       make('div', 'ctl-aim-dot', outer);
     }
+
+    const target = button('target', 'ctl-target');
+    target.face.innerHTML = ICON_TARGET;
 
     const cancel = button('cancel', 'ctl-cancel');
     cancel.face.innerHTML = ICON_CANCEL;
@@ -187,6 +194,7 @@ export class TouchControls {
       node.addEventListener('lostpointercapture', (e) => this._buttonEnd(e, true));
     };
     hook(this.el.attack, (e) => this._attackDown(e));
+    hook(this.el.target, (e) => this._targetDown(e));
     for (const id of SKILL_IDS) hook(this.el[id], (e) => this._skillDown(id, e));
   }
 
@@ -271,6 +279,30 @@ export class TouchControls {
     this.input.press('attack', e.timeStamp);
   }
 
+  /** Toque alterna o alvo; toque longo desmarca. */
+  _targetDown(e) {
+    const node = this.el.target;
+    this._capture(node, e);
+    const b = { kind: 'target', id: 'target', el: node, long: false, timer: null };
+    b.timer = setTimeout(() => {
+      b.long = true;
+      b.timer = null;
+      this.input.targetClear();
+      node.classList.add('long');
+      if (this.getSettings().vibration && typeof navigator.vibrate === 'function') navigator.vibrate(20);
+    }, COMBAT.targetLongPressMs);
+    this._buttons.set(e.pointerId, b);
+    node.classList.add('pressed');
+    this._vibrate();
+  }
+
+  /** Mostra no botão Alvo se há alvo mantido e se ele está fora de alcance. */
+  setTargetState({ selected = false, outOfRange = false } = {}) {
+    if (!this.el.target) return;
+    this.el.target.classList.toggle('selected', selected);
+    this.el.target.classList.toggle('warn', selected && outOfRange);
+  }
+
   _skillDown(id, e) {
     if (this.input.held[id]) return;
     const node = this.el[id];
@@ -327,7 +359,12 @@ export class TouchControls {
     const b = this._buttons.get(e.pointerId);
     if (!b) return;
     this._buttons.delete(e.pointerId);
-    b.el.classList.remove('pressed', 'aiming');
+    b.el.classList.remove('pressed', 'aiming', 'long');
+    if (b.kind === 'target') {
+      if (b.timer) clearTimeout(b.timer);
+      if (!cancelled && !b.long) this.input.targetCycle(e.timeStamp);
+      return;
+    }
     if (b.kind === 'attack') {
       this.input.release('attack', e.timeStamp, cancelled);
       return;
@@ -347,12 +384,13 @@ export class TouchControls {
   /** Solta todos os toques (pausa, troca de aba, ocultar controles). */
   releaseAll() {
     this._stick = null;
+    for (const b of this._buttons.values()) if (b.timer) clearTimeout(b.timer);
     this._buttons.clear();
     this._aiming = 0;
     if (!this.el.stick) return;
     this.el.stick.classList.remove('active');
     this.el.hint.classList.remove('hidden');
-    for (const id of ['attack', ...SKILL_IDS]) this.el[id].classList.remove('pressed', 'aiming');
+    for (const id of ['attack', 'target', ...SKILL_IDS]) this.el[id].classList.remove('pressed', 'aiming', 'long');
     this.el.cancel.classList.remove('show', 'hot');
     for (const dot of this.container.querySelectorAll('.ctl-aim-dot')) {
       dot.style.transform = 'translate3d(0, 0, 0)';

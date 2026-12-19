@@ -45,6 +45,7 @@ export const CHARACTERS = Object.freeze({
     attackSpeed: 1,
     windupMs: 240,
     backswingMs: 360,
+    attackDamage: 60,
     projectileSpeed: 1100,
   }),
   skirmisher: Object.freeze({
@@ -55,7 +56,8 @@ export const CHARACTERS = Object.freeze({
     attackSpeed: 1,
     windupMs: 150,
     backswingMs: 250,
-    projectileSpeed: null, // corpo a corpo
+    attackDamage: 85,
+    projectileSpeed: null, // corpo a corpo: dano instantâneo
   }),
   artillery: Object.freeze({
     id: 'artillery',
@@ -65,11 +67,37 @@ export const CHARACTERS = Object.freeze({
     attackSpeed: 1,
     windupMs: 380,
     backswingMs: 520,
+    attackDamage: 110,
     projectileSpeed: 900,
   }),
 });
 
 export const DEFAULT_CHARACTER = 'marksman';
+
+/**
+ * Combate básico (Etapa 3).
+ *  - moveIntentThreshold: intensidade mínima do movimento (0..1) que conta como
+ *    "quero andar". Abaixo disso um toque leve no joystick não cancela o ataque.
+ *  - attackBufferMs: tocar no ataque um instante antes de ficar pronto ainda ataca.
+ */
+export const COMBAT = Object.freeze({
+  moveIntentThreshold: 0.1,
+  attackBufferMs: 100,
+  playerRadius: 20,
+  playerStart: Object.freeze({ x: 400, y: 360 }),
+  dummyRadius: 26,
+  dummyHp: 600,
+  dummyRespawnMs: 1500,
+  // Dois bonecos ao alcance do Atirador e um fora, para treinar o alcance.
+  dummySpawns: Object.freeze([
+    Object.freeze({ x: 700, y: 250 }),
+    Object.freeze({ x: 860, y: 470 }),
+    Object.freeze({ x: 1100, y: 300 }),
+  ]),
+  projectileRadius: 6,
+  /** Toque longo no botão Alvo desmarca o alvo. */
+  targetLongPressMs: 450,
+});
 
 /** Modos do wind-up. A = regra tradicional. B = movimento em buffer (guiado). */
 export const ATTACK_MODES = Object.freeze({
@@ -167,7 +195,7 @@ export function defaultSettings() {
 }
 
 /** Controles que aceitam ajuste individual de posição, tamanho e transparência. */
-export const OVERRIDE_IDS = Object.freeze(['joystick', 'attack', 'skill1', 'skill2', 'skill3', 'cancel']);
+export const OVERRIDE_IDS = Object.freeze(['joystick', 'attack', 'skill1', 'skill2', 'skill3', 'target', 'cancel']);
 
 /**
  * Limites dos ajustes individuais:
@@ -264,6 +292,7 @@ export function resolveGameplayParams(rawSettings) {
     enemySkillFrequencyMultiplier: settings.enemySkillFrequency * difficulty.enemySkillFrequency,
     telegraphTimeMultiplier: difficulty.telegraphTime,
     enemyDamageMultiplier: difficulty.enemyDamage,
+    respawnMs: COMBAT.dummyRespawnMs,
     joystickSensitivity: settings.joystickSensitivity,
     aimSensitivity: settings.aimSensitivity,
   };
@@ -286,6 +315,7 @@ export const KEYMAP = Object.freeze({
   moveLeft: Object.freeze(['ArrowLeft']),
   moveRight: Object.freeze(['ArrowRight']),
   attack: Object.freeze(['Space']),
+  targetNext: Object.freeze(['Tab']),
   cancel: Object.freeze(['Escape']),
   skill1: Object.freeze(['KeyQ']),
   skill2: Object.freeze(['KeyW']),
@@ -324,6 +354,8 @@ export const CONTROLS = Object.freeze({
     attack: Object.freeze({ inward: 13, up: 14, size: 20, minPx: 56, maxPx: 120 }),
     skillArc: Object.freeze({ radius: 23, size: 14, anglesDeg: Object.freeze([5, 45, 85]), minPx: 46, maxPx: 88 }),
     cancel: Object.freeze({ inward: 33, up: 58, size: 14, minPx: 46, maxPx: 88, hitScale: 1.3 }),
+    // Alternar alvo: botão menor perto das habilidades; sobe até não encostar em ninguém.
+    target: Object.freeze({ inward: 5, up: 30, size: 11, minPx: 46, maxPx: 72 }),
   }),
 });
 

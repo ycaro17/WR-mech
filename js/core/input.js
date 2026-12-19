@@ -20,6 +20,8 @@
  *   { type: 'skill-down', id, source }
  *   { type: 'cast', id, dirX, dirY, power, quick, source }
  *   { type: 'cancel', id, forced? }
+ *   { type: 'target-cycle' } alternar alvo      { type: 'target-clear' } desmarcar alvo
+ *   { type: 'pointer-down', x, y } clique do mouse (pixels CSS), para selecionar alvos
  */
 
 import { BUTTON_IDS, CONTROLS, KEYMAP, SKILL_IDS } from '../config/balance.js';
@@ -267,6 +269,18 @@ export class Input {
     return aim;
   }
 
+  /* ------------------------------- alvos ----------------------------- */
+
+  /** Alternar alvo (botão Alvo, Tab). */
+  targetCycle(t = this._now()) {
+    this._push({ type: 'target-cycle', t });
+  }
+
+  /** Desmarcar o alvo (toque longo no botão Alvo, Esc sem habilidade em mira). */
+  targetClear(t = this._now()) {
+    this._push({ type: 'target-clear', t });
+  }
+
   /* ------------------------------ geral ------------------------------ */
 
   /**
@@ -352,8 +366,11 @@ export class Input {
         this._keys.add(action);
         this._recomputeMove(t);
       } else if (action === 'attack') this.press('attack', t);
-      else if (action === 'cancel') this.cancelAllSkills(t);
-      else this.skillDown(action, t, 'keyboard');
+      else if (action === 'targetNext') this.targetCycle(t);
+      else if (action === 'cancel') {
+        // Esc cancela a habilidade em mira; sem nenhuma, desmarca o alvo.
+        if (!this.cancelAllSkills(t)) this.targetClear(t);
+      } else this.skillDown(action, t, 'keyboard');
     };
     const onUp = (e) => {
       const action = this._actionByCode.get(e.code);
@@ -363,7 +380,7 @@ export class Input {
         this._keys.delete(action);
         this._recomputeMove(t);
       } else if (action === 'attack') this.release('attack', t);
-      else if (action !== 'cancel') this.skillUp(action, t);
+      else if (action !== 'cancel' && action !== 'targetNext') this.skillUp(action, t);
     };
     const onBlur = () => this.releaseAll();
     target.addEventListener('keydown', onDown);
@@ -396,8 +413,10 @@ export class Input {
       } catch {
         /* captura é opcional */
       }
-      if (e.button === 0) this.press('attack', e.timeStamp);
-      else if (e.button === 2) {
+      if (e.button === 0) {
+        this._push({ type: 'pointer-down', t: e.timeStamp, x: e.clientX, y: e.clientY });
+        this.press('attack', e.timeStamp);
+      } else if (e.button === 2) {
         if (!this.cancelAllSkills(e.timeStamp)) {
           this.moveToPointer = true;
           this._moveStamp = e.timeStamp;

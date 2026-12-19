@@ -13,6 +13,7 @@ import { Store, loadSettings, saveSettings } from './core/storage.js';
 import { defaultSettings, resolveGameplayParams } from './config/balance.js';
 import { createBootScene } from './scenes/boot-scene.js';
 import { createInputTestScene } from './scenes/input-test-scene.js';
+import { createCombatTestScene } from './scenes/combat-test-scene.js';
 import { Input } from './core/input.js';
 import { TouchControls } from './ui/controls.js';
 
@@ -48,7 +49,9 @@ function setupFullscreen() {
   const isFullscreen = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
   const exit = () => (document.exitFullscreen || document.webkitExitFullscreen).call(document);
   const label = () => {
-    btn.textContent = isFullscreen() ? 'Sair da tela cheia' : 'Tela cheia';
+    const text = isFullscreen() ? 'Sair da tela cheia' : 'Tela cheia';
+    btn.setAttribute('aria-label', text);
+    btn.title = text;
   };
 
   btn.addEventListener('click', async () => {
@@ -116,6 +119,7 @@ function boot() {
   const scenes = new SceneManager(app);
   scenes.register('boot', createBootScene);
   scenes.register('input-test', createInputTestScene);
+  scenes.register('combat-test', createCombatTestScene);
   app.scenes = scenes;
 
   // Controles de toque. Aparecem em telas de toque (ponteiro "grosso") ou
@@ -200,7 +204,9 @@ function boot() {
   lockGestures();
   setupFullscreen();
 
-  scenes.change('input-test');
+  // Cena inicial: combate. `?scene=input-test` abre a cena de controles da Etapa 2.
+  const requested = new URLSearchParams(window.location.search).get('scene');
+  scenes.change(requested && scenes.has(requested) ? requested : 'combat-test');
   game.renderOnce(); // primeiro quadro imediato, sem tela vazia
   game.start();
 

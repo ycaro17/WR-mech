@@ -22,12 +22,13 @@
   <div id="controls" hidden></div>
 
   <div id="hud">
-    <button id="btn-fullscreen" class="btn btn-corner" type="button">Tela cheia</button>
-
-    <section id="diag" aria-label="Diagnóstico da base" hidden>
+    <section id="diag" aria-label="Diagnóstico" hidden>
       <div class="diag-head">
-        <button id="diag-toggle" class="btn btn-ghost" type="button" aria-expanded="true" aria-controls="diag-body">Ocultar diagnóstico</button>
-        <button id="diag-page" class="btn btn-ghost" type="button" aria-label="Trocar página do diagnóstico">1/2</button>
+        <button id="diag-toggle" class="btn btn-ghost" type="button" aria-expanded="true" aria-controls="diag-body">Ocultar</button>
+        <button id="diag-page" class="btn btn-ghost" type="button" aria-label="Trocar página do diagnóstico">1/3</button>
+        <button id="btn-fullscreen" class="btn btn-ghost" type="button" aria-label="Tela cheia" title="Tela cheia">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
       </div>
       <div id="diag-body">
         <div data-diag-page="1">
@@ -49,13 +50,27 @@
           <dl>
             <dt>Tela</dt><dd id="d-screen">-</dd>
             <dt>Salvamento</dt><dd><span id="d-storage">-</span>, abertura <span id="d-boots">0</span></dd>
-            <dt>Ataque (ms)</dt><dd id="d-timing">-</dd>
             <dt>Controles</dt><dd id="d-layout">-</dd>
           </dl>
           <div class="diag-actions">
             <button id="btn-hand" class="btn" type="button">Mão</button>
             <button id="btn-size" class="btn" type="button">Tamanho</button>
             <button id="btn-opacity" class="btn" type="button">Opacidade</button>
+          </div>
+        </div>
+        <div data-diag-page="3" hidden>
+          <dl>
+            <dt>Ataque</dt><dd id="d-atk">-</dd>
+            <dt>Ciclo (ms)</dt><dd id="d-timing">-</dd>
+            <dt>Alvo</dt><dd id="d-target">-</dd>
+            <dt>Disparos</dt><dd id="d-shots">-</dd>
+            <dt>Recuperação</dt><dd id="d-backs">-</dd>
+          </dl>
+          <div class="diag-actions">
+            <button id="btn-hero" class="btn" type="button">Herói</button>
+            <button id="btn-windup" class="btn" type="button">Wind-up</button>
+            <button id="btn-backswing" class="btn" type="button">Backswing</button>
+            <button id="btn-zero" class="btn btn-ghost" type="button">Zerar</button>
           </div>
         </div>
       </div>

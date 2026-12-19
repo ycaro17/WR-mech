@@ -2,7 +2,7 @@
 
 Jogo de treino de mecânica inspirado em League of Legends: Wild Rift. Roda direto no navegador do celular, sem instalação. Treina kite (orb walking), esquiva e precisão de habilidades.
 
-**Estado atual: Etapa 2 (controles) concluída.** Há loop de jogo, arena responsiva, ajustes salvos e os controles completos (joystick analógico, ataque, habilidades com mira por arrasto, cancelar, teclado e mouse). Ainda não há combate nem modos de treino: o ataque e as habilidades só mostram feedback na cena de teste.
+**Estado atual: Etapa 3 (combate base) concluída.** Há loop de jogo, arena responsiva, ajustes salvos, controles completos e o ataque básico em fases (wind-up, ponto de dano, backswing) contra 3 bonecos de treino, com seleção de alvo. As habilidades Q, W, E ainda só mostram mira e lançamento (sem dano, Etapa 5), e os modos de treino e as métricas finais vêm nas próximas etapas.
 
 ## Rodar localmente
 
@@ -46,6 +46,7 @@ Todos os caminhos do projeto são relativos, então funciona em subpasta. O arqu
 | **Ataque** | Botão grande no canto inferior. Segurar mantém o pedido de ataque. |
 | **Q, W, E** | Tocar rápido lança na direção da frente. Pressionar e arrastar mira (a distância do arraste define o alcance); soltar lança. |
 | **Cancelar** | Aparece durante a mira. Soltar o dedo sobre ele cancela o lançamento. |
+| **Alvo** | Toque alterna o alvo (do mais próximo ao mais distante, voltando ao primeiro). Toque longo desmarca. Fica azul com alvo mantido e vermelho quando o alvo mantido está fora de alcance. |
 
 Vários dedos funcionam ao mesmo tempo (mover, atacar e mirar juntos). Um dedo continua no controle onde começou, mesmo ao deslizar por cima de outro.
 
@@ -56,7 +57,9 @@ Vários dedos funcionam ao mesmo tempo (mover, atacar e mirar juntos). Um dedo c
 | Mover | Setas (W é habilidade, por isso o movimento não usa WASD) |
 | Atacar | Espaço ou botão esquerdo do mouse (segurar mantém) |
 | Habilidades | Q, W, E (segurar mostra a mira apontando para o mouse; soltar lança) |
-| Cancelar mira | Esc, ou botão direito com habilidade em mira |
+| Alternar alvo | Tab |
+| Selecionar alvo | Clique do mouse sobre um boneco (e ataca) |
+| Cancelar mira / desmarcar alvo | Esc (cancela a habilidade em mira; sem habilidade, desmarca o alvo). O botão direito com habilidade em mira também cancela |
 | Ir até o mouse | Segurar o botão direito (sem habilidade em mira) |
 
 As teclas ficam em `KEYMAP`, em `js/config/balance.js`.
@@ -65,21 +68,59 @@ Para ver os controles de toque no computador, abra com `?touch=1` na URL (por ex
 
 ### Cena de teste e painel de diagnóstico
 
-A cena inicial tem um marcador que responde a tudo, com prévia de mira e efeitos. O painel (canto superior esquerdo) tem duas páginas, alternadas pelo botão `1/2`:
+A cena inicial é a de combate (a cena de controles da Etapa 2 abre com `?scene=input-test`). O painel (canto superior esquerdo) tem 3 páginas, alternadas pelo botão `1/3`, e o ícone de quatro cantos alterna a tela cheia:
 
 - **Página 1:** quadros por segundo, movimento (intensidade e eixos), latência de entrada, contagem de eventos, modo de ataque e dificuldade.
-- **Página 2:** tamanho da tela, salvamento, tempos de ataque e o layout dos controles. Os botões **Mão**, **Tamanho** e **Opacidade** trocam destro/canhoto, 80% a 140% e transparência, para validar a personalização.
+- **Página 2:** tamanho da tela, salvamento e o layout dos controles. Os botões **Mão**, **Tamanho** e **Opacidade** trocam destro/canhoto, 80% a 140% e transparência, para validar a personalização.
 
 Latência: o painel mostra o total (a partir do horário que o navegador atribui ao toque) e, entre parênteses, a **interna** (da chegada do evento ao jogo até o passo de lógica que o usa).
+
+## Combate (Etapa 3)
+
+### O ataque em fases
+
+O ataque básico é uma máquina de estados: **preparação (wind-up) → ponto de dano → recuperação (backswing) → pronto.**
+
+| Situação | Resultado |
+|---|---|
+| Andar durante o wind-up (modo A) | **Ataque cancelado**: não sai dano e **não gasta o tempo de recarga**, então dá para atacar de novo na hora. |
+| Wind-up termina | **Ataque disparado**: o projétil sai (ou o dano é instantâneo, no corpo a corpo). |
+| Andar durante o backswing | **Recuperação cancelada**: é o orb walking. O personagem anda, mas o próximo ataque só fica pronto depois do ciclo completo. |
+| Ficar parado no backswing | O ataque sai, mas o tempo de movimento é perdido (conta como "parado"). |
+
+- O ciclo (wind-up + backswing) conta do **início** do ataque. Cancelar a recuperação libera o movimento, mas **não adianta o próximo ataque**.
+- Se o movimento chegar no mesmo passo do ponto de dano, o **dano tem prioridade** (o ataque sai e é a recuperação que é cancelada).
+- Movimento só conta como intenção a partir de **10% de intensidade** (`COMBAT.moveIntentThreshold`). Um toque leve no joystick não cancela o ataque.
+- **Buffer de 100 ms:** tocar no ataque um instante antes de ficar pronto ainda ataca.
+- **Modo A (tradicional, padrão):** o ataque só começa com o joystick solto.
+- **Modo B (guiado):** o ataque começa mesmo com o joystick empurrado, o personagem fica parado no wind-up e o movimento guardado começa **no instante do dano**. Soltar o joystick antes do dano descarta o movimento guardado.
+- O tempo é medido em milissegundos acumulados: o ponto de dano erra no máximo um passo (16,7 ms).
+- Sem alvo ao alcance, o ataque **não começa e o personagem não persegue** (o objetivo é treinar movimento).
+
+### Alvos
+
+- **Automático (padrão):** ataca o boneco vivo mais próximo dentro do alcance.
+- **Mantido:** você seleciona um alvo e ele fica selecionado até morrer ou você desmarcar. Fora de alcance, o ataque não sai, mas a seleção continua.
+- O alcance é medido até a **borda** do alvo.
+
+### O que a tela mostra
+
+Anel de alcance (dourado; vermelho com alvo mantido fora de alcance), anel no alvo (dourado = vai ser atacado, azul = mantido), barra de vida, números de dano e um aviso do último resultado. Sob o personagem fica a **barra do ataque**: wind-up (dourado), backswing (roxo) e o ponto de dano marcado. Ela continua enchendo se você cancelar a recuperação andando, e a moldura dourada indica "pronto".
+
+### Painel de combate (página 3)
+
+Mostra o estado do ataque e a recarga, o ciclo em ms, o alvo, e contadores: ataques disparados e cancelados, recuperações canceladas e paradas, e tempo ocioso. Os botões **Herói**, **Wind-up** e **Backswing** trocam a cadência para você testar, e **Zerar** reinicia o treino.
+
+Heróis de exemplo (genéricos, só para validar cadências diferentes): Atirador (240/360 ms, projétil), Duelista (150/250 ms, corpo a corpo) e Artilheiro (380/520 ms, projétil lento). Tudo em `CHARACTERS`, em `js/config/balance.js`.
 
 ## Testes
 
 ```bash
-npm test                # 87 testes de unidade (Node 18+), sem navegador
-npm run test:browser    # 44 + 65 verificações em Chromium real (opcional)
+npm test                # 143 testes de unidade (Node 18+), sem navegador
+npm run test:browser    # 44 + 65 + 41 verificações em Chromium real (opcional)
 ```
 
-A verificação em navegador exige `pip install playwright` e `playwright install chromium`. Ela simula desktop, celular em paisagem e retrato, tablet, multi-toque, armazenamento bloqueado, aba oculta e CPU lenta, e salva capturas em `tests/screenshots/`.
+A verificação em navegador exige `pip install playwright` e `playwright install chromium`. Ela simula desktop, celular em paisagem e retrato, tablet, multi-toque, armazenamento bloqueado, aba oculta, CPU lenta e o combate com toques reais (tempos medidos pelo relógio do jogo), e salva capturas em `tests/screenshots/`.
 
 ## Estrutura
 
@@ -97,8 +138,16 @@ js/config/balance.js           arena, personagens, dificuldades, ajustes, teclas
 js/render/renderer.js          canvas responsivo, DPR, câmera e arena em cache
 js/ui/controls.js              controles de toque em HTML (Pointer Events, multi-toque)
 js/ui/controls-layout.js       layout dos controles como função pura (destro/canhoto, escala, opacidade)
-js/scenes/boot-scene.js        cena e painel de diagnóstico da Etapa 1
-js/scenes/input-test-scene.js  cena de teste dos controles (inicial)
+js/systems/attack.js           máquina de estados do ataque (kite, modos A e B, buffer)
+js/systems/targets.js          alvo automático, mantido e alternar
+js/systems/combat.js           mundo de combate: personagem, bonecos, projéteis, dano
+js/systems/movement.js         movimento analógico, travamento do modo guiado
+js/systems/collision.js        geometria de colisão (círculos)
+js/entities/entities.js        criação de personagem, bonecos e projéteis
+js/render/skill-fx.js          prévia de mira e rastros das habilidades
+js/scenes/boot-scene.js        cena e painel de diagnóstico (3 páginas)
+js/scenes/input-test-scene.js  cena de teste dos controles (`?scene=input-test`)
+js/scenes/combat-test-scene.js cena de combate (inicial)
 tests/                         testes de unidade e verificações em navegador
 assets/                        ícones
 ```
@@ -121,7 +170,6 @@ Os ajustes já existem, são salvos e validados; a tela para editá-los virá em
 
 ## Próximas etapas
 
-3. Personagem e combate base (máquina de estados do ataque, seleção de alvo)
 4. Modo Kite com métricas
 5. Sistema de habilidades
 6. Modo Acertar Skills

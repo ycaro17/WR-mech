@@ -10,15 +10,13 @@
  * O diagnóstico mostra movimento, latência e contagem de eventos.
  */
 
-import { ARENA, PALETTE, SKILL_IDS, SKILL_LABELS } from '../config/balance.js';
+import { ARENA, PALETTE, SKILL_LABELS } from '../config/balance.js';
+import { SKILL_RANGE, drawAimPreviews, drawCastEffects, makeCastEffect } from '../render/skill-fx.js';
 import { BootScene } from './boot-scene.js';
 
 const PLAYER_RADIUS = 20;
 const STOP_DISTANCE = 10; // "ir até o mouse" para aqui
 const RAMP_DISTANCE = 70; // e desacelera nesta faixa
-const SKILL_RANGE = { skill1: 480, skill2: 420, skill3: 360 };
-const SKILL_COLOR = { skill1: PALETTE.blue, skill2: PALETTE.purple, skill3: PALETTE.gold };
-const CANCEL_COLOR = '#ff5d73';
 
 const SIZES = [0.8, 1, 1.2, 1.4];
 const OPACITIES = [0.5, 0.8, 1];
@@ -27,7 +25,7 @@ export function createInputTestScene(app) {
   return new InputTestScene(app);
 }
 
-class InputTestScene extends BootScene {
+export class InputTestScene extends BootScene {
   constructor(app) {
     super(app);
     this.p = { x: ARENA.width / 2, y: ARENA.height / 2, px: ARENA.width / 2, py: ARENA.height / 2 };
@@ -102,17 +100,7 @@ class InputTestScene extends BootScene {
       this.effects.push({ kind: 'pulse', age: 0, life: 0.35 });
       this.lastText = 'Ataque';
     } else if (e.type === 'cast') {
-      this.effects.push({
-        kind: 'cast',
-        id: e.id,
-        x: this.p.x,
-        y: this.p.y,
-        dirX: e.dirX,
-        dirY: e.dirY,
-        len: Math.max(60, e.power * SKILL_RANGE[e.id]),
-        age: 0,
-        life: 0.45,
-      });
+      this.effects.push(makeCastEffect(e, this.p.x, this.p.y));
       this.lastText = `${label} lançada${e.quick ? ' (rápida)' : ''}, mira ${Math.round(e.power * 100)}%`;
     } else if (e.type === 'cancel') {
       this.lastText = e.forced ? `${label} liberada` : `${label} cancelada`;
@@ -166,66 +154,18 @@ class InputTestScene extends BootScene {
     const y = p.py + (p.y - p.py) * alpha;
 
     ctx.lineCap = 'round';
+    drawAimPreviews(ctx, input, x, y);
+    drawCastEffects(ctx, this.effects);
 
-    // Prévia de mira das habilidades seguradas.
-    for (const id of SKILL_IDS) {
-      const aim = input.getAim(id);
-      if (!aim.active) continue;
-      const range = SKILL_RANGE[id];
-      const len = Math.max(30, aim.power * range);
-      const color = aim.cancelling ? CANCEL_COLOR : SKILL_COLOR[id];
-
-      ctx.globalAlpha = 0.18;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(x, y, range, 0, Math.PI * 2);
-      ctx.stroke();
-
-      const ex = x + aim.dirX * len;
-      const ey = y + aim.dirY * len;
-      ctx.globalAlpha = 0.4;
-      ctx.lineWidth = 12;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(ex, ey);
-      ctx.stroke();
-
-      ctx.globalAlpha = 0.75;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(ex, ey, 28, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = PALETTE.text;
-      ctx.font = '700 22px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(SKILL_LABELS[id], ex, ey + 1);
-    }
-    ctx.globalAlpha = 1;
-
-    // Efeitos: pulso de ataque e rastro de habilidade lançada.
     for (const fx of this.effects) {
+      if (fx.kind !== 'pulse') continue;
       const t = fx.age / fx.life;
-      if (fx.kind === 'pulse') {
-        ctx.globalAlpha = 0.8 * (1 - t);
-        ctx.strokeStyle = PALETTE.gold;
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.arc(x, y, PLAYER_RADIUS + 10 + t * 50, 0, Math.PI * 2);
-        ctx.stroke();
-      } else {
-        const head = fx.len * Math.min(1, t * 2.2);
-        const tail = Math.max(0, head - fx.len * 0.45);
-        ctx.globalAlpha = 1 - t;
-        ctx.strokeStyle = SKILL_COLOR[fx.id];
-        ctx.lineWidth = 14 * (1 - t * 0.6);
-        ctx.beginPath();
-        ctx.moveTo(fx.x + fx.dirX * tail, fx.y + fx.dirY * tail);
-        ctx.lineTo(fx.x + fx.dirX * head, fx.y + fx.dirY * head);
-        ctx.stroke();
-      }
+      ctx.globalAlpha = 0.8 * (1 - t);
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(x, y, PLAYER_RADIUS + 10 + t * 50, 0, Math.PI * 2);
+      ctx.stroke();
     }
     ctx.globalAlpha = 1;
 

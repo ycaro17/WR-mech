@@ -391,3 +391,56 @@ test('teclado: perder o foco da janela solta tudo', () => {
   assert.equal(i.move.magnitude, 0);
   assert.equal(i.held.attack, false);
 });
+
+/* ------------------------------------------------------------------ */
+/* Alvos e clique do mouse (Etapa 3)                                   */
+/* ------------------------------------------------------------------ */
+
+test('alvos: Tab alterna o alvo e a repetição automática é ignorada', () => {
+  const i = mk();
+  const t = new FakeTarget();
+  i.attachKeyboard(t);
+  const ev = t.fire('keydown', { code: 'Tab' });
+  t.fire('keydown', { code: 'Tab', repeat: true });
+  t.fire('keyup', { code: 'Tab' });
+  assert.equal(ev.prevented, true, 'não deixa o Tab mover o foco da página');
+  assert.deepEqual(i.poll(1).map((e) => e.type), ['target-cycle']);
+});
+
+test('alvos: Esc sem habilidade em mira desmarca o alvo; com habilidade, só cancela a habilidade', () => {
+  const i = mk();
+  const t = new FakeTarget();
+  i.attachKeyboard(t);
+  t.fire('keydown', { code: 'Escape' });
+  assert.deepEqual(i.poll(1).map((e) => e.type), ['target-clear']);
+
+  t.fire('keydown', { code: 'KeyQ' });
+  t.fire('keydown', { code: 'Escape' });
+  t.fire('keyup', { code: 'KeyQ' });
+  assert.deepEqual(i.poll(2).map((e) => e.type), ['skill-down', 'cancel']);
+});
+
+test('alvos: botão Alvo (alternar e limpar) gera eventos com horário', () => {
+  const i = mk();
+  i.targetCycle(10);
+  i.targetClear(20);
+  const ev = i.poll(30);
+  assert.deepEqual(ev.map((e) => [e.type, e.t]), [['target-cycle', 10], ['target-clear', 20]]);
+});
+
+test('mouse: clique esquerdo registra a posição e ataca; direito não registra posição', () => {
+  const i = mk();
+  const win = new FakeTarget();
+  const el = new FakeTarget();
+  el.setPointerCapture = () => {};
+  i.attachMouse(el, win);
+  el.fire('pointerdown', { pointerType: 'mouse', button: 0, clientX: 321, clientY: 123, pointerId: 1 });
+  const ev = i.poll(1);
+  const click = ev.find((e) => e.type === 'pointer-down');
+  assert.deepEqual([click.x, click.y], [321, 123]);
+  assert.equal(i.held.attack, true);
+  el.fire('pointerup', { pointerType: 'mouse', button: 0 });
+  el.fire('pointerdown', { pointerType: 'mouse', button: 2, clientX: 5, clientY: 6, pointerId: 1 });
+  assert.equal(i.poll(2).filter((e) => e.type === 'pointer-down').length, 0);
+  assert.equal(i.moveToPointer, true);
+});

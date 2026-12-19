@@ -139,7 +139,7 @@ def main():
         for (w, h, dsf) in [(932, 430, 3), (800, 360, 3), (740, 360, 2.75), (844, 390, 3), (1024, 768, 2)]:
             ctx, page, cdp, errors = open_page(browser, w, h, dsf)
             boxes = page.evaluate(
-                """() => Object.fromEntries(['attack','skill1','skill2','skill3','cancel'].map(id => {
+                """() => Object.fromEntries(['attack','skill1','skill2','skill3','target','cancel'].map(id => {
                     const b = document.querySelector(`[data-control=${id}]`).getBoundingClientRect();
                     return [id, [b.left, b.top, b.width, b.height]]; }))"""
             )
@@ -409,10 +409,10 @@ def main():
         # ------------------------------------------------------------
         ctx, page, cdp, errors = open_page(browser, 932, 430)
         t = Touch(page, cdp)
-        right = {k: center(page, f"[data-control={k}]") for k in ("attack", "skill1", "skill2", "skill3")}
+        right = {k: center(page, f"[data-control={k}]") for k in ("attack", "skill1", "skill2", "skill3", "target")}
         page.evaluate("() => wrmt.updateSettings({ handedness: 'left' })")
         page.wait_for_timeout(100)
-        left = {k: center(page, f"[data-control={k}]") for k in ("attack", "skill1", "skill2", "skill3")}
+        left = {k: center(page, f"[data-control={k}]") for k in ("attack", "skill1", "skill2", "skill3", "target")}
         mirrored = all(abs(left[k][0] - (932 - right[k][0])) < 1 and abs(left[k][1] - right[k][1]) < 1 for k in right)
         check("canhoto: botões espelhados na tela", mirrored)
         zone = page.evaluate("() => { const b = document.querySelector('.ctl-zone').getBoundingClientRect(); return [b.left, b.width]; }")
@@ -454,7 +454,7 @@ def main():
 
         # botões de teste do painel de diagnóstico
         page.tap("#diag-toggle") if page.is_hidden("#diag-body") else None
-        page.tap("#diag-page")
+        page.tap("#diag-page")  # página 2
         page.tap("#btn-hand")
         check("painel: botão Mão alterna destro/canhoto", page.evaluate("() => wrmt.settings.handedness") == "left" and "canhoto" in page.inner_text("#d-layout"))
         page.tap("#btn-hand")

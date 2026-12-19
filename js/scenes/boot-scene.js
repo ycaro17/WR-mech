@@ -83,7 +83,10 @@ export class BootScene {
       el.toggle.addEventListener('click', () => this._setExpanded(el.body.hidden), opts);
     }
     this._page = 1;
-    if (el.page) el.page.addEventListener('click', () => this._setPage(this._page === 1 ? 2 : 1), opts);
+    this._pageCount = document.querySelectorAll('[data-diag-page]').length || 1;
+    if (el.page) {
+      el.page.addEventListener('click', () => this._setPage((this._page % this._pageCount) + 1), opts);
+    }
     this._setPage(1);
     if (el.btnMode) el.btnMode.addEventListener('click', () => this._cycleMode(), opts);
     if (el.btnDiff) el.btnDiff.addEventListener('click', () => this._cycleDifficulty(), opts);
@@ -109,7 +112,7 @@ export class BootScene {
     for (const section of document.querySelectorAll('[data-diag-page]')) {
       section.hidden = section.dataset.diagPage !== String(n);
     }
-    if (this._el.page) this._el.page.textContent = `${n}/2`;
+    if (this._el.page) this._el.page.textContent = `${n}/${this._pageCount}`;
   }
 
   _setExpanded(expanded) {
@@ -118,7 +121,7 @@ export class BootScene {
     el.body.hidden = !expanded;
     if (el.panel) el.panel.classList.toggle('collapsed', !expanded);
     el.toggle.setAttribute('aria-expanded', String(expanded));
-    el.toggle.textContent = expanded ? 'Ocultar diagnóstico' : 'Mostrar diagnóstico';
+    el.toggle.textContent = expanded ? 'Ocultar' : 'Diagnóstico';
   }
 
   exit() {

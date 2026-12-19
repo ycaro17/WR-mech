@@ -110,12 +110,6 @@ body {
   color: var(--text-dim);
 }
 
-.btn-corner {
-  position: absolute;
-  top: calc(var(--safe-top) + 8px);
-  right: calc(var(--safe-right) + 8px);
-}
-
 /* ---------- Painel de diagnóstico (temporário) ---------- */
 
 #diag {
@@ -151,12 +145,18 @@ body {
   font-size: 13px;
 }
 
-#diag-page {
+#diag-page,
+#btn-fullscreen {
   flex: 0 0 auto;
-  min-width: 48px;
+  min-width: 44px;
   min-height: 40px;
   padding: 0 8px;
   font-size: 12px;
+}
+
+#btn-fullscreen svg {
+  display: block;
+  margin: 0 auto;
 }
 
 [data-diag-page][hidden] {
@@ -193,8 +193,9 @@ body {
 
 .diag-actions .btn {
   flex: 1 1 0;
+  min-width: 0;
   min-height: 40px;
-  padding: 0 6px;
+  padding: 0 4px;
   font-size: 12px;
 }
 
@@ -212,13 +213,12 @@ body {
   }
 
   #diag-toggle {
-    min-height: 36px;
-    padding: 0 12px;
+    padding: 0 10px;
     font-size: 12px;
   }
 
-  #diag-page {
-    min-height: 36px;
+  .diag-actions .btn {
+    font-size: 11px;
   }
 
   #diag dl {
@@ -226,11 +226,6 @@ body {
     margin: 4px 2px;
   }
 
-  .btn-corner {
-    min-height: 40px;
-    padding: 0 12px;
-    font-size: 12px;
-  }
 }
 
 /* ---------- Avisos de tela cheia ---------- */

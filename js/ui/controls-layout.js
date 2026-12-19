@@ -106,6 +106,22 @@ export function resolveControlsLayout(view, settings = {}) {
   controls.cancel = build('cancel', cancelCenter, L.cancel.size, L.cancel.minPx, L.cancel.maxPx);
   controls.cancel.hitRadius = (controls.cancel.size / 2) * L.cancel.hitScale;
 
+  // Alternar alvo: botão menor perto das habilidades. Sobe o necessário para
+  // não encostar em nenhum outro botão.
+  const targetCenter = place(L.target.inward, L.target.up);
+  const targetProbe = build('target', targetCenter, L.target.size, L.target.minPx, L.target.maxPx);
+  // Mantém o botão dentro da área segura (notch, barra de gestos).
+  targetCenter.x = actionEdgeX + inwardSign * Math.max(L.target.inward * us, targetProbe.size / 2 + GAP);
+  const others = ['attack', ...SKILL_IDS, 'cancel'].map((id) => controls[id]);
+  for (let i = 0; i < 400; i += 1) {
+    const clear = others.every(
+      (c) => Math.hypot(c.cx - targetCenter.x, c.cy - targetCenter.y) >= (c.size + targetProbe.size) / 2 + GAP,
+    );
+    if (clear) break;
+    targetCenter.y -= 2;
+  }
+  controls.target = build('target', targetCenter, L.target.size, L.target.minPx, L.target.maxPx);
+
   // Joystick: zona de toque ocupa a metade da tela do lado do movimento.
   const J = CONTROLS.joystick;
   const jo = overrides.joystick || {};

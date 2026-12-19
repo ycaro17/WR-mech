@@ -19,7 +19,7 @@ const SCREENS = [
 ];
 const settings = (patch = {}) => sanitizeSettings({ ...defaultSettings(), ...patch });
 const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
-const ids = ['attack', 'skill1', 'skill2', 'skill3', 'cancel'];
+const ids = ['attack', 'skill1', 'skill2', 'skill3', 'target', 'cancel'];
 
 test('layout destro: ações à direita, joystick à esquerda', () => {
   for (const [w, h] of SCREENS) {
@@ -65,7 +65,7 @@ test('layout: botões com pelo menos 46 px (ataque 56 px) em qualquer tela', () 
     for (const hand of ['right', 'left']) {
       const L = resolveControlsLayout({ width: w, height: h }, settings({ handedness: hand }));
       assert.ok(L.controls.attack.size >= 56, `${w}x${h}: ataque ${L.controls.attack.size}`);
-      for (const id of ['skill1', 'skill2', 'skill3', 'cancel']) {
+      for (const id of ['skill1', 'skill2', 'skill3', 'target', 'cancel']) {
         assert.ok(L.controls[id].size >= 46, `${w}x${h}: ${id} ${L.controls[id].size}`);
       }
     }
